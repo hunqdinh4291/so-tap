@@ -180,7 +180,7 @@ html.day{background:#fffaf0;scrollbar-color:#ff9d00 #fff1cf}
 :where(.day) #rb{color:#141414;background:linear-gradient(#fffffff7,#fffaf0f7) padding-box,var(--g) border-box;box-shadow:0 0 20px #ffb3004d,0 8px 24px #7a4a0033}:where(.day) #rb button.q{background:#fff3d0;color:#c93f00}:where(.day) #rt2{background-image:linear-gradient(180deg,#d96f00 15%,#f03e00 85%)}
 </style>
 <div id="msg" role="status" aria-live="polite" hidden></div>
-<dialog id="ask" tabindex="-1" aria-labelledby="askt"><p id="askt"></p><div><button id="asky">Xóa</button><button id="askn">Hủy</button></div></dialog>
+<dialog id="ask" tabindex="-1" aria-labelledby="askt"><p id="askt"></p><div><button id="askn">Hủy</button><button id="asky">Xóa</button></div></dialog>
 <div id="rb" class="idle" role="region" aria-label="Đồng hồ nghỉ"><i id="rp"></i><button id="go">Bắt đầu buổi tập</button><span id="fl" aria-hidden="true">Bắt đầu buổi tập</span><div id="ri"><b>Nghỉ</b><button data-s="90">1:30</button><button data-s="120">2:00</button><button data-s="180">3:00</button><button class="q x2" id="fin" aria-label="Kết thúc buổi tập" title="Kết thúc buổi tập">×</button></div><div id="rr" hidden><span id="rt2" role="timer"></span><button class="q" id="rplus" aria-label="Thêm 15 giây">+15s</button><button id="rstop">Dừng</button></div></div>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
