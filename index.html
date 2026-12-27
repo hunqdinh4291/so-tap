@@ -227,6 +227,26 @@ const sheet=t=>'<div class="sheet">'+String(t||'').split('\n').filter(l=>l.trim(
 const IC=(d,x='')=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${x}>${d}</svg>`;
 const tools=id=>`<button class="ic ed" data-e="${id}" aria-label="Sửa" title="Sửa">${IC('<path d="M13.500 2H6a4 4 0 0 0-4 4v12a4 4 0 0 0 4 4h9.500a4 4 0 0 0 2.800-1.200l2.500-2.500A4 4 0 0 0 22 15.500V10.500M15.500 22v-4.500a2 2 0 0 1 2-2H22"/><path d="M7 17v-1.300a4 4 0 0 1 1.200-2.800l10-10a2 2 0 0 1 2.900 2.900l-10 10A4 4 0 0 1 8.300 17z"/>')}</button> <button class="ic rm" data-d="${id}" aria-label="Xóa" title="Xóa">${IC('<path d="M2.500 6h19M7.300 6A4.800 4 0 0 1 12 2a4.800 4 0 0 1 4.700 4M4.300 6l1.200 12.400A4 4 0 0 0 9.500 22h5a4 4 0 0 0 4-3.600L19.700 6M9.500 11.500l5 5M14.500 11.500l-5 5"/>')}</button>`;
 const arrow=deg=>`<svg class="ar" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${deg}deg)"><path d="M12 8.200L5.800 15.500H18.200Z"/></svg>`;
+// Bộ vuốt ngang dùng chung cho trang và lịch. Đang trượt mà chạm vào thì giữ lấy đúng chỗ đó rồi kéo tiếp, không phải đợi trượt xong.
+// h: can(e) được vuốt không, size() bề rộng một bước, side(d,key) dựng phần bên cạnh, move(x) đặt vị trí, done(d) chốt, light(d) báo trước đích
+const swipe=(el,h)=>{let sx=0,sy=0,lx=0,lt=0,v=0,st=0,dir=0,has=false,dx=0,base=0,S=1,raf=0,run=null,tg=null;
+  const settle=(d,v0=0,w=.015,follow=true)=>{const T=d?-d*S:0,c1=dx-T,c2=v0+w*c1;let t0=0;touching=1;run={d,T};if(d)h.light?.(d);const step=t=>{t0||=t-8;const q=t-t0;dx=T+(c1+c2*q)*Math.exp(-w*q);h.move(dx,follow);if(q>900||q>120&&Math.abs(dx-T)<.6)stop();else raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+  const stop=()=>{if(!run)return;cancelAnimationFrame(raf);const d=run.d;run=null;dir=0;has=false;dx=0;touching=0;h.done(d)};
+  const grab=()=>{const{d,T}=run,rem=dx-T;if(Math.abs(rem)<24){stop();return 0}cancelAnimationFrame(raf);run=null;if(d){const from=h.key?.();h.done(d,true);S=h.size();dir=-d;has=h.side(-d,from)}dx=rem;h.move(dx,true);return rem};
+  const down=e=>{if(h.own)e.stopPropagation();const live=!!run;if(e.touches.length!==1||!live&&!h.can(e)){if(st===2)settle(0);st=0;return}base=live?grab():0;const q=e.touches[0];sx=lx=q.clientX;sy=q.clientY;lt=e.timeStamp;v=0;st=1;touching=1;if(!base){S=h.size();dx=0;dir=0;has=false}
+    // phần tử bị chạm có thể bị vẽ lại giữa chừng, nên nghe ngay trên nó
+    off();tg=e.target;tg.addEventListener('touchmove',mv,{passive:false});tg.addEventListener('touchend',up);tg.addEventListener('touchcancel',up)};
+  const off=()=>{if(tg){tg.removeEventListener('touchmove',mv);tg.removeEventListener('touchend',up);tg.removeEventListener('touchcancel',up);tg=null}};
+  const seen=new WeakSet(),once=e=>{if(h.own)e.stopPropagation();if(seen.has(e))return false;seen.add(e);return true};
+  const mv=e=>{if(!once(e)||!st)return;const q=e.touches[0],x=q.clientX-sx,y=q.clientY-sy;if(e.touches.length>1){if(st===2||base)settle(0);st=0;return}
+    if(st===1){if(Math.abs(y)>10&&Math.abs(y)>=Math.abs(x)){st=0;if(base)settle(0);else touching=0;return}if(Math.abs(x)<(base?3:8)||Math.abs(x)<Math.abs(y)*1.2)return;st=2;sx+=Math.sign(x)*(base?3:8)}
+    if(e.cancelable)e.preventDefault();const X=base+q.clientX-sx,d=X<0?1:-1;if(d!==dir){dir=d;has=h.side(d)}dx=has?X:0;h.move(dx,true);const T=e.timeStamp-lt;if(T>0){v=.6*(q.clientX-lx)/T+.4*v;lx=q.clientX;lt=e.timeStamp}};
+  const up=e=>{if(!once(e))return;off();const s0=st;st=0;if(s0!==2){if(s0===1&&base)settle(0);else if(!run)touching=0;return}if(e.timeStamp-lt>90)v=0;const W=S,want=v<-.3?1:v>.3?-1:0;
+    // hất liên tiếp khi trang trước chưa kịp về chỗ: vẫn tính là sang tiếp một bước
+    let more=false;if(base&&want&&Math.abs(lx-sx)>30&&Math.abs(dx)<W*.35){if(dir!==want){dir=want;has=h.side(want);if(!has&&Math.abs(dx)>1){dx=0;h.move(0,true)}}more=has}
+    const ok=more||e.type==='touchend'&&has&&(Math.abs(dx)>W*.35&&v*dir<.2||Math.abs(v)>.3&&v*dir<0&&Math.abs(dx)>20);settle(ok?dir:0,has?Math.max(-2.5,Math.min(2.5,v)):0)};
+  el.addEventListener('touchstart',down,{passive:true});el.addEventListener('touchmove',mv,{passive:false});el.addEventListener('touchend',up);el.addEventListener('touchcancel',up);
+  return{stop,go:(d,key,w,follow)=>{stop();S=h.size();dir=d;has=h.side(d,key);dx=0;h.move(0,follow);settle(d,0,w,follow)}}};
 const EZ='cubic-bezier(.2,.8,.3,1)',play=(e,k,d=220,o)=>e.animate(k,{duration:d,easing:EZ,...o}),rise=(e,y=8,d=200)=>play(e,[{transform:`translateY(${y}px)`,opacity:0},{transform:'none',opacity:1}],d);
 // Đổi nội dung làm trang dài ra hoặc ngắn lại: các phần phía dưới trượt tới chỗ mới thay vì nhảy
 const glide=(from,change)=>{const L=[],H=innerHeight;for(let n=from;n&&n.tagName!=='SECTION';n=n.parentElement)for(let q=n.nextElementSibling;q;q=q.nextElementSibling)if(q.offsetHeight)L.push([q,q.getBoundingClientRect().top]);change();for(const[q,t]of L){const b=q.getBoundingClientRect().top,d=t-b;if(Math.abs(d)>1&&Math.min(t,b)<H)play(q,[{transform:`translateY(${Math.max(-H,Math.min(H,d))}px)`},{transform:'none'}],240)}};
@@ -320,19 +340,14 @@ const calendar=()=>{cm=cm||today().slice(0,8)+'01';const d=day(cm),n=new Date(d.
   $('cal').innerHTML=cells(cm);
   dayInfo();$('cal').insertAdjacentHTML('beforeend','<i id="cr"></i>');ring()};
 const turn=n=>{calDone?.();cm=mstep(cm,n);cd='';calendar()};
-// Vuốt trên lịch để đổi tháng: tháng bên cạnh trượt theo ngón tay, thả ra thì trượt tiếp như khi chuyển trang
-let calDone=null,calTo;{const w=$('cw'),GAP=20;let sx=0,sy=0,lx=0,lt=0,v=0,st=0,nb=null,dir=0,W=0,dx=0,h0=0,h1=0,raf=0;
-const side=d=>{nb?.remove();dir=d;nb=document.createElement('div');nb.id='cal';nb.setAttribute('aria-hidden','true');nb.innerHTML=cells(mstep(cm,d));nb.style.cssText=`position:absolute;top:0;left:6px;width:${W}px`;w.append(nb);h1=nb.offsetHeight};
-const move=x=>{$('cal').style.transform=`translate3d(${x}px,0,0)`;nb.style.transform=`translate3d(${x+dir*(W+GAP)}px,0,0)`;w.style.height=h0+(h1-h0)*Math.min(1,Math.abs(x)/(W+GAP))+'px'};
-const settle=(go,v0,pick='')=>{const T=go?-dir*(W+GAP):0,o=.0125,c1=dx-T,c2=v0+o*c1,to=dir;let t0=0;if(go)$('ct').textContent=mname(mstep(cm,to));
-  calDone=()=>{cancelAnimationFrame(raf);calDone=null;const g=$('cal');const fin=()=>{nb?.remove();nb=null;g.style.transform='';w.style.height='';if(go){cm=mstep(cm,to);cd=pick;calendar()}};go?glide(w.closest('.cal'),fin):fin();if(pick)rise($('cd'),6)};
-  const step=t=>{t0||=t-8;const q=t-t0,x=T+(c1+c2*q)*Math.exp(-o*q);move(x);if(q>900||q>120&&Math.abs(x-T)<.6){calDone();return}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
-// Bấm ngày mờ của tháng bên cạnh: lịch tự trượt sang tháng đó rồi chọn ngày
-calTo=k=>{calDone?.();const g=$('cal');W=g.offsetWidth;h0=g.offsetHeight;dx=0;side(k>cm?1:-1);move(0);settle(true,0,k)};
-w.addEventListener('touchstart',e=>{e.stopPropagation();calDone?.();st=0;if(e.touches.length!==1)return;const q=e.touches[0];sx=lx=q.clientX;sy=q.clientY;lt=e.timeStamp;v=0;dx=0;st=1;W=$('cal').offsetWidth;h0=$('cal').offsetHeight},{passive:true});
-w.addEventListener('touchmove',e=>{e.stopPropagation();if(!st)return;const q=e.touches[0],x=q.clientX-sx,y=q.clientY-sy;if(e.touches.length>1){if(st===2)settle(0,0);st=0;return}if(st===1){if(Math.abs(y)>10&&Math.abs(y)>=Math.abs(x)){st=0;return}if(Math.abs(x)<8||Math.abs(x)<Math.abs(y)*1.2)return;st=2;sx+=Math.sign(x)*8}if(e.cancelable)e.preventDefault();dx=q.clientX-sx;const d=dx<0?1:-1;if(d!==dir||!nb)side(d);move(dx);const T=e.timeStamp-lt;if(T>0){v=.6*(q.clientX-lx)/T+.4*v;lx=q.clientX;lt=e.timeStamp}},{passive:false});
-const end=e=>{e.stopPropagation();if(st!==2){st=0;return}st=0;if(e.timeStamp-lt>90)v=0;settle(e.type==='touchend'&&(Math.abs(dx)>W*.35&&v*dir<.2||Math.abs(v)>.3&&v*dir<0&&Math.abs(dx)>20),Math.max(-2.5,Math.min(2.5,v)))};
-w.addEventListener('touchend',end);w.addEventListener('touchcancel',end)}
+// Vuốt trên lịch để đổi tháng, cùng chuyển động với khi chuyển trang. Bấm ngày mờ của tháng bên cạnh thì lịch tự trượt sang rồi chọn ngày
+let calDone=null,calTo;{const w=$('cw'),GAP=20;let nb=null,side=0,W=0,h0=0,h1=0,pick='';
+const month=swipe(w,{own:true,can:()=>true,size:()=>{const g=$('cal');h0=g.offsetHeight;return(W=g.offsetWidth)+GAP},
+  side:d=>{nb?.remove();side=d;nb=document.createElement('div');nb.id='cal';nb.setAttribute('aria-hidden','true');nb.innerHTML=cells(mstep(cm,d));nb.style.cssText=`position:absolute;top:0;left:6px;width:${W}px`;w.append(nb);h1=nb.offsetHeight;return true},
+  move:x=>{$('cal').style.transform=`translate3d(${x}px,0,0)`;if(nb){nb.style.transform=`translate3d(${x+side*(W+GAP)}px,0,0)`;w.style.height=h0+(h1-h0)*Math.min(1,Math.abs(x)/(W+GAP))+'px'}},
+  light:d=>$('ct').textContent=mname(mstep(cm,d)),
+  done:(d,held)=>{const p=pick;pick='';const fin=()=>{nb?.remove();nb=null;$('cal').style.transform='';w.style.height='';if(d){cm=mstep(cm,d);cd=p;calendar()}else $('ct').textContent=mname(cm)};d&&!held?glide(w.closest('.cal'),fin):fin();if(p)rise($('cd'),6)}});
+calDone=()=>month.stop();calTo=k=>{month.stop();pick=k;month.go(k>cm?1:-1,'',.0125,true)}}
 $('cp').onclick=()=>turn(-1);$('cn').onclick=()=>turn(1);$('cal').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c.slice(0,7)!==cm.slice(0,7)){calTo(b.dataset.c);return}cd=cd===b.dataset.c?'':b.dataset.c;ring(1);glide($('cd').closest('.cal'),dayInfo);if(cd)rise($('cd'),6)};
 const names=()=>{const c=$('nk').value,ks=Object.keys(H).sort();$('nk').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');$('nk').value=ks.includes(c)?c:ks[0]||'';if(document.activeElement!==$('nn'))$('nn').value=$('nk').value?name($('nk').value):'';$('ng').innerHTML=GR.map(g=>`<option>${g}</option>`).join('');if($('nk').value)$('ng').value=group($('nk').value)};
 const history=()=>{const q=$('q').value.trim().toLowerCase();const L=[...S].reverse().filter(s=>!q||(dm(s.date)+' '+s.date+' '+s.text+' '+s.ex.map(e=>name(e.key||'')).join(' ')).toLowerCase().includes(q));
@@ -351,7 +366,7 @@ const ind=(p,an)=>{if(p<0){cancelAnimationFrame(iv.raf);iv.raf=0;iv.p=-1;$('ind'
   const from=iv.p,T=333+47*Math.abs(p-from),cl=v=>Math.max(0,Math.min(1,v));let t0=0;iv.to=p;
   const step=t=>{t0||=t;const k=cl((t-t0)/T),m=cl((k-.12)/.62),e=m<.5?4*m*m*m:1-(-2*m+2)**3/2,v=Math.sin(Math.PI*m)**1.5,o=cl((k-.68)/.32),q=k<.2?1-.2*(1-(1-k/.2)**2):o?.8+.2*(1+2.4*(o-1)**3+1.4*(o-1)**2):.8;drip(from+(p-from)*e,q*(1+.34*v),q*(1-.16*v));if(k<1)iv.raf=requestAnimationFrame(step);else{iv.raf=0;drip(p,1,1)}};iv.raf=requestAnimationFrame(step)};
 const stuck=()=>$('bar').classList.toggle('on',scrollY>=document.querySelector('header').offsetHeight-1);addEventListener('scroll',stuck,{passive:true});document.fonts?.ready.then(()=>{iv.g=null;ind(PG.indexOf(tab))});
-const prep=()=>{clearTimeout(pt);pt=setTimeout(()=>{if(touching)return prep();const i=PG.indexOf(tab),k=i<0?null:[PG[i+1],PG[i-1]].find(x=>x&&!ready.has(x));if(!k)return;const e=$('v-'+k),c=$('v-'+tab);if(!e.hidden)return;e.style.cssText=`position:absolute;visibility:hidden;top:0;left:${c.offsetLeft}px;width:${c.offsetWidth}px`;e.hidden=false;try{paint(k)}finally{if(k!==tab){e.hidden=true;e.style.cssText=''}}prep()},180)};
+const prep=()=>{clearTimeout(pt);pt=setTimeout(()=>{if(touching)return prep();const i=PG.indexOf(tab),k=i<0?null:PG.filter(x=>!ready.has(x)).sort((a,b)=>Math.abs(PG.indexOf(a)-i)-Math.abs(PG.indexOf(b)-i))[0];if(!k)return;const e=$('v-'+k),c=$('v-'+tab);if(!e.hidden)return;e.style.cssText=`position:absolute;visibility:hidden;top:0;left:${c.offsetLeft}px;width:${c.offsetWidth}px`;e.hidden=false;try{paint(k)}finally{if(k!==tab){e.hidden=true;e.style.cssText=''}}prep()},180)};
 // Thông báo: trượt xuống từ mép trên, tự trượt lên và biến mất. Có Hoàn tác thì để lâu hơn; "Đang…" thì giữ đến thông báo kế
 let mt=0,ma=null;const hush=()=>{clearTimeout(mt);const e=$('msg');if(e.hidden)return;ma?.cancel();const a=ma=e.animate([{transform:'none',opacity:1},{transform:'translateY(-160%)',opacity:.6}],{duration:300,easing:'cubic-bezier(.5,0,.9,.5)',fill:'forwards'});a.onfinish=()=>{if(ma!==a)return;e.hidden=true;a.cancel();ma=null}};
 const say=(t,b)=>{const e=$('msg'),was=!e.hidden&&!ma?.effect?.getKeyframes().at(-1).transform.includes('-160');clearTimeout(mt);if(!t){hush();return}ma?.cancel();ma=null;e.className=/^Đã xóa|^(Chưa|Không|Nạp dở)/.test(t)?'del':/^Đã (thêm|nạp|tạo)/.test(t)?'ok':'';e.textContent='';const add=(g,x,f,c,l)=>{const q=document.createElement(g);q.textContent=x;if(f)q.onclick=f;if(c)q.className=c;if(l)q.setAttribute('aria-label',l);e.append(q)};add('span',t);if(b)add('button','Hoàn tác',()=>{hush();b()});add('button','×',hush,'x','Tắt thông báo');e.hidden=false;
@@ -360,20 +375,15 @@ const go=()=>{tab=['ghi','tien-trien','co-the','lich-su','cai-dat'].includes(loc
 // Chuyển trang: thay địa chỉ chứ không thêm lịch sử, để vuốt mép không bị lùi trang
 const PG=['ghi','tien-trien','co-the','lich-su'],toTop=()=>{const y=$('bar').offsetParent===null?0:document.querySelector('header').offsetHeight;if(scrollY>y)scrollTo(0,y)},open2=t=>{if(t===tab)return;try{history_.replaceState(null,'','#'+t);const far=!PG.includes(tab)||!PG.includes(t);go();if(far)rise($('v-'+t),12,240)}catch{location.hash=t}toTop()};
 document.addEventListener('click',e=>{const a=e.target.closest('#nav a,#gear');if(a&&!e.metaKey&&!e.ctrlKey){e.preventDefault();slide(a.hash.slice(1))}});
-// Vuốt ngang giữa bốn trang: hai trang cùng trượt theo ngón tay. Thả tay thì trượt tiếp như lò xo, về trang cũ hoặc sang trang kế,
-// tính từng khung hình nên không phụ thuộc hiệu ứng của trình duyệt. Hai trang ngoài cùng không kéo ra ngoài được
-let slide;{const m=document.querySelector('main'),head=()=>document.querySelector('header').offsetHeight,GAP=20;let sx=0,sy=0,lx=0,lt=0,v=0,st=0,cur,nb,dir=0,W=0,dx=0,raf=0,done=null;
-const setNb=(k,d)=>{if(nb){nb.style.cssText='';nb.hidden=true;nb=null}dir=d;if(!k)return;nb=$('v-'+k);nb.style.cssText=`position:absolute;margin:0;top:${cur.offsetTop+Math.max(0,scrollY-head())}px;left:${cur.offsetLeft}px;width:${cur.offsetWidth}px;transform:translate3d(${d*(W+GAP)}px,0,0)`;nb.hidden=false;if(!ready.has(k))paint(k)};
-const move=x=>{for(const[e,o]of[[cur,0],[nb,dir*(W+GAP)]])if(e){e.style.willChange='transform';e.style.transform=`translate3d(${x+o}px,0,0)`}};
-const light=k=>{for(const a of $('nav').querySelectorAll('a'))a.hash==='#'+k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')};
-const settle=(to,v0,soft,follow)=>{const T=to?-dir*(W+GAP):0,i0=PG.indexOf(tab),c1=dx-T,c2=v0+soft*c1;let t0=0;if(to)light(to);
-  done=()=>{cancelAnimationFrame(raf);done=null;const n=nb,c=cur;c.style.cssText='';if(n)n.style.cssText='';nb=null;dir=0;touching=0;if(to)open2(to);else{if(n)n.hidden=true;ind(i0)}};
-  const step=t=>{t0||=t-8;const q=t-t0,x=T+(c1+c2*q)*Math.exp(-soft*q);move(x);if(follow)ind(i0-x/(W+GAP));if(q>900||q>120&&Math.abs(x-T)<.6){done();return}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
-slide=k=>{done?.();const a=PG.indexOf(tab),b=PG.indexOf(k);if(a<0||b<0||a===b){open2(k);return}touching=1;cur=$('v-'+tab);W=m.clientWidth;dx=0;setNb(k,b>a?1:-1);move(0);ind(b,1);settle(k,0,.01875,0)};
-m.addEventListener('touchstart',e=>{done?.();if(e.touches.length!==1||!PG.includes(tab)||e.target===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){st=0;return}const q=e.touches[0];sx=lx=q.clientX;sy=q.clientY;lt=e.timeStamp;v=0;st=1;dx=0;cur=$('v-'+tab);W=m.clientWidth},{passive:true});
-m.addEventListener('touchmove',e=>{if(!st)return;const q=e.touches[0],x=q.clientX-sx,y=q.clientY-sy;if(e.touches.length>1){if(st===2)settle('',0,.014,1);st=0;return}if(st===1){if(Math.abs(y)>10&&Math.abs(y)>=Math.abs(x)){st=0;return}if(Math.abs(x)<8||Math.abs(x)<Math.abs(y)*1.2)return;st=2;touching=1;sx+=Math.sign(x)*8}if(e.cancelable)e.preventDefault();const X=q.clientX-sx,d=X<0?1:-1;if(d!==dir)setNb(PG[PG.indexOf(tab)+d],d);dx=nb?X:0;move(dx);ind(PG.indexOf(tab)-dx/(W+GAP));const T=e.timeStamp-lt;if(T>0){v=.6*(q.clientX-lx)/T+.4*v;lx=q.clientX;lt=e.timeStamp}},{passive:false});
-const end=e=>{if(st!==2){st=0;return}st=0;if(e.timeStamp-lt>90)v=0;const ok=e.type==='touchend'&&nb&&(Math.abs(dx)>W*.35&&v*dir<.2||Math.abs(v)>.3&&v*dir<0&&Math.abs(dx)>20),v0=nb?Math.max(-2.5,Math.min(2.5,v)):0;settle(ok?nb.id.slice(2):'',v0,.0125,1)};
-m.addEventListener('touchend',end);m.addEventListener('touchcancel',end)}
+// Bốn trang: hai trang ngoài cùng không kéo ra ngoài được
+let slide;{const m=document.querySelector('main'),head=()=>document.querySelector('header').offsetHeight,GAP=20;let cur,nb,W=0,side=0;
+const drop=()=>{if(nb){nb.style.cssText='';if(nb.id!=='v-'+tab)nb.hidden=true;nb=null}};
+const pager=swipe(m,{can:e=>PG.includes(tab)&&!(e.target===document.activeElement&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)),size:()=>{cur=$('v-'+tab);return(W=m.clientWidth)+GAP},key:()=>tab,
+  side:(d,key)=>{drop();side=d;const k=key||PG[PG.indexOf(tab)+d];if(!k||k===tab)return false;nb=$('v-'+k);nb.style.cssText=`position:absolute;margin:0;top:${cur.offsetTop+Math.max(0,scrollY-head())}px;left:${cur.offsetLeft}px;width:${cur.offsetWidth}px;transform:translate3d(${d*(W+GAP)}px,0,0)`;nb.hidden=false;if(!ready.has(k))paint(k);return true},
+  move:(x,follow)=>{for(const[e,o]of[[cur,0],[nb,side*(W+GAP)]])if(e){e.style.willChange='transform';e.style.transform=`translate3d(${x+o}px,0,0)`}if(follow){const i=PG.indexOf(tab),t=nb?PG.indexOf(nb.id.slice(2)):i;ind(i+(t-i)*Math.min(1,Math.abs(x)/(W+GAP)))}},
+  light:()=>{for(const a of $('nav').querySelectorAll('a'))a.hash==='#'+nb.id.slice(2)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')},
+  done:d=>{const to=d&&nb?nb.id.slice(2):'';cur.style.cssText='';if(to){nb.style.cssText='';nb=null;open2(to)}else{drop();ind(PG.indexOf(tab))}}});
+slide=k=>{pager.stop();const a=PG.indexOf(tab),b=PG.indexOf(k);if(a<0||b<0||a===b){open2(k);return}ind(b,1);pager.go(b>a?1:-1,k,.01875,false)}}
 const FI=['type','date','text','sleep','mood'],state=()=>({f:Object.fromEntries(FI.map(i=>[i,$(i).value])),editing,bw:$('bw').value,bd:$('bdate').value,sn:$('snack').checked,bed,med,md:$('mdate').value,m:MS.map(([k])=>$('m-'+k).value)});
 const keep=()=>{try{localStorage.setItem('sotap-nhap',JSON.stringify(state()))}catch{}};
 const reset=()=>{editing=null;$('text').value='';$('sleep').value=$('mood').value='';$('date').value='';$('cancel').hidden=true;$('fh').textContent='Ghi buổi tập';$('save').textContent='Lưu buổi tập';loaded.t=0;keep()};
