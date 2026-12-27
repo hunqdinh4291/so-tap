@@ -116,7 +116,7 @@ ul.ls b{font-weight:600}ul.ls .r{text-align:right;flex:none;max-width:52%}
 /* Giao diện: nền đen, vàng chủ đạo, cam làm điểm nhấn */
 html{background:#141414;scrollbar-color:#ff9d00 #1c1c1c;scrollbar-width:thin}body{background:none}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(90% 46% at 85% -6%,#ffb30040,transparent 70%),radial-gradient(80% 40% at -10% 30%,#f47c1424,transparent 70%),radial-gradient(90% 40% at 60% 108%,#ff9d0026,transparent 70%),#141414}
-header,#bar{color:#fff}header{background:none}h1{background:linear-gradient(95deg,#fff 20%,#ffc414 75%,#ff9d00);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content;padding-bottom:.08em}header p{color:#d8d3c8}
+header,#bar{color:#fff}header{background:none}h1{background:linear-gradient(90deg,#ffc414,#f47c14);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content;padding-bottom:.08em}header p{color:#d8d3c8}
 header :focus-visible,#bar :focus-visible,:focus-visible{outline:2px solid #ffc414}
 .wk i,.wk i.on{border:1px solid #ffc41480;border-radius:12px;color:#ffc414;background:#ffc41412}.wk i.on{background:var(--g);color:#141414;border-color:transparent;box-shadow:0 0 16px #ffb30080}
 #gear{color:#ffc414;filter:drop-shadow(0 0 6px #ffc41466)}#gear[aria-current]{background:var(--g);color:#141414}
@@ -139,7 +139,7 @@ input,select,textarea{background:#121211;border-color:#ffffff2b;border-radius:12
 #fig .b{fill:url(#fg1)}#fig .s1{stop-color:#4a4436}#fig .s2{stop-color:#26231d}#fig .s3{stop-color:#ffd655}#fig .s4{stop-color:#f47c14}#fig .o{fill:none;stroke:url(#fg3);stroke-width:2.6;stroke-linejoin:round;filter:drop-shadow(0 0 5px #ffb30080)}#fig .e{fill:#ffc414}#fig .m{fill:none;stroke-width:2.6}#fig .m{stroke:#ffc414;filter:drop-shadow(0 0 4px #ffb300)}#fig .d{stroke:#ffffff59}#fig .v{fill:#ffc414}
 details{border-radius:14px;background:#1a1a19}summary{color:#ffe08a}
 body{padding-bottom:124px}
-#rb,#rb.done{border:1px solid transparent;border-radius:22px;color:#fff;background:linear-gradient(#1b1a18f5,#121211f5) padding-box,var(--g) border-box;box-shadow:0 0 22px #ffb30059,0 10px 28px #000000a6}#rb button{background:var(--g);border:0;border-radius:14px}#rb button.q{background:#2b2a27;color:#ffc414;box-shadow:inset 0 0 0 1px #ffc41459}#rp{background:var(--g);box-shadow:0 0 12px #ffb300;height:4px}#rt2{background:linear-gradient(95deg,#fff,#ffc414);-webkit-background-clip:text;background-clip:text;color:transparent}
+#rb,#rb.done{border:1px solid transparent;border-radius:22px;color:#fff;background:linear-gradient(#1b1a18f5,#121211f5) padding-box,var(--g) border-box;box-shadow:0 0 22px #ffb30059,0 10px 28px #000000a6}#rb button{background:linear-gradient(180deg,#ffc414,#f47c14);border:0;border-radius:14px}#rb button.q{background:#2b2a27;color:#ffc414;box-shadow:inset 0 0 0 1px #ffc41459}#rp{background:var(--g);box-shadow:0 0 12px #ffb300;height:4px}#rt2{background:linear-gradient(180deg,#ffc414 15%,#f47c14 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
 #rb.done{background:var(--g);color:#141414;animation:glow 1.3s ease-in-out infinite alternate}#rb.done #rt2{background:none;color:#141414}#rb.done #rstop{background:#141414;color:#ffc414}@keyframes glow{to{box-shadow:0 0 44px #ffb300cc,0 10px 28px #000000a6}}
 @media(max-width:380px){nav a,#ind b{font-size:14px}}
 select{-webkit-appearance:none;appearance:none;padding-right:34px;text-overflow:ellipsis;background:#121211 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffc414' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center}
@@ -148,7 +148,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;text-overflow:
 :root.day{color-scheme:light;--bg:#fff;--ink:#141414;--mut:#625c50;--line:#14141424;--soft:#fff6dc;--acc:#f0a800;--leg:#e8590c;--link:#a34f00;--red:#8a3a00;--ok:#a34f00}
 :where(.day) body::before{background:radial-gradient(90% 46% at 85% -6%,#ffc4146b,transparent 70%),radial-gradient(80% 40% at -10% 30%,#f47c1426,transparent 70%),radial-gradient(90% 40% at 60% 108%,#ff9d0033,transparent 70%),#fffaf0}
 html.day{background:#fffaf0;scrollbar-color:#ff9d00 #fff1cf}
-:where(.day) header,:where(.day) #bar{color:#141414}:where(.day) h1{background-image:linear-gradient(95deg,#141414 20%,#b35c00 75%,#d96a00)}:where(.day) header p{color:#4d463a}
+:where(.day) header,:where(.day) #bar{color:#141414}:where(.day) h1{background-image:linear-gradient(90deg,#a85a00,#e05206)}:where(.day) header p{color:#4d463a}
 .day :focus-visible{outline-color:#b35c00}
 :where(.day) .wk i{border-color:#d98e00;color:#8a4b00;background:#ffc41433}:where(.day) #gear{color:#b35c00;filter:none}
 :where(.day) #bar.on{background:#fffaf0e0;border-color:#f0a80066}:where(.day) nav,:where(.day) .seg{background:#fff}:where(.day) nav a,:where(.day) nav a[aria-current]{color:#4d463a}
@@ -160,7 +160,7 @@ html.day{background:#fffaf0;scrollbar-color:#ff9d00 #fff1cf}
 :where(.day) #cal span,:where(.day) #cal button{background:#fff;border-color:#14141421}:where(.day) #cal .u,:where(.day) #cal .t.u{background:var(--gu)}:where(.day) #cal .l{background:var(--gl)}:where(.day) #cal .t{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #141414}
 :where(.day) .key.dot::before{border:1px solid #141414;box-shadow:none}:where(.day) .sum div,:where(.day) details{background:#fff}:where(.day) summary{color:#8a4b00}
 .day #fig .s1{stop-color:#fff4d8}.day #fig .s2{stop-color:#ffe3ad}.day #fig .s3{stop-color:#f0a800}.day #fig .s4{stop-color:#e8590c}.day #fig .o{filter:none}.day #fig .e{fill:#c46a00}:where(.day) #fig .m{stroke:#e88a00}:where(.day) #fig .d{stroke:#14141466}:where(.day) #fig .v{fill:#a34f00}
-:where(.day) #rb{color:#141414;background:linear-gradient(#fffffff7,#fffaf0f7) padding-box,var(--g) border-box;box-shadow:0 0 20px #ffb3004d,0 8px 24px #7a4a0033}:where(.day) #rb button.q{background:#fff3d0;color:#8a4b00}:where(.day) #rt2{background-image:linear-gradient(95deg,#141414,#c46a00)}
+:where(.day) #rb{color:#141414;background:linear-gradient(#fffffff7,#fffaf0f7) padding-box,var(--g) border-box;box-shadow:0 0 20px #ffb3004d,0 8px 24px #7a4a0033}:where(.day) #rb button.q{background:#fff3d0;color:#8a4b00}:where(.day) #rt2{background-image:linear-gradient(180deg,#a85a00 15%,#e05206 85%)}
 </style>
 <div id="rb" role="region" aria-label="Đồng hồ nghỉ"><i id="rp"></i><div id="ri"><b>Nghỉ</b><button data-s="90">1:30</button><button data-s="120">2:00</button><button data-s="180">3:00</button></div><div id="rr" hidden><span id="rt2" role="timer"></span><button class="q" id="rplus" aria-label="Thêm 15 giây">+15s</button><button id="rstop">Dừng</button></div></div>
 <script>{
