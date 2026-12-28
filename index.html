@@ -347,7 +347,8 @@ let PS=null;const state_=()=>{const T=today();if(PS&&PS.m===M&&PS.i===IDX&&PS.T=
   for(let m=mon(p.start);m<M0;m=add(m,7)){const a=in_(m,add(m,6)),per=slots(p,m).length,l=lt(m);for(const s of a)if(c?.includes(s.type))last=s.type;q.why='';
     if(l){weeks.add(m);const n=sift(m);if(n>1){q.held++;q.why='nang';continue}}
     if(!a.length){const o=offs(m)>3;if(!per&&!o)continue;if(q.wk||q.held)up(m);else q.c0=add(m,7);q.why=o?'dai':'nghi'}
-    else if(!l&&a.length<Math.ceil(per/2)&&offs(m)<4){q.held++;q.why='it'}
+    else if(!l&&offs(m)>3&&a.length<Math.ceil(slots0(p,m).length/2)){if(q.wk||q.held)q.held++;else{q.c0=add(m,7);q.why='dai'}}
+    else if(!l&&a.length<Math.ceil(per/2)){q.held++;q.why='it'}
     else if(q.wk+1>=p.weeks)up(m);else q.wk++}
   q.light=lt(M0)&&T>=p.start;q.swap=!q.light&&p.light!==false&&p.weeks>1&&q.wk===p.weeks-1;q.mv=[];if(q.light){weeks.add(M0);sift(M0)}
   // tuần này
